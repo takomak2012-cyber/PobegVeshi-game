@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Вещь</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1a0c36">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/png" href="assets/img/favicon.png">
+<link rel="preload" as="font" type="font/woff" href="fonts/carlito-bold.woff" crossorigin>
+<link rel="preload" as="image" href="assets/img/logo_ru.png">
+<link rel="preload" as="image" href="assets/img/menu-bg.webp">
+<link rel="stylesheet" href="css/style.css">
+<!-- SDK Пикабу Игр подключается динамически из js/pkb.js:
+     https://games.pikabu.ru/sdk/sdk.js (документация SDK, «Подключение и запуск»).
+     Вне платформы Пикабу скрипт не инициализируется — игра работает локально. -->
+</head>
+<body>
+
+<canvas id="game-canvas" aria-label="Игровое поле"></canvas>
+
+<!-- Экран загрузки -->
+<div id="loader" class="loader">
+    <div class="loader-inner">
+        <img class="loader-logo" data-logo src="assets/img/logo_ru.png" alt="" width="420">
+        <canvas id="loader-hero" width="240" height="150"></canvas>
+        <div class="loader-track"><div class="loader-fill" id="loader-fill"></div></div>
+        <div class="loader-text" id="loader-text" data-i18n="loading">Загрузка…</div>
+    </div>
+</div>
+
+<main id="ui">
+
+    <!-- ГЛАВНОЕ МЕНЮ -->
+    <section id="menu-screen" class="screen scene">
+        <div class="scene-bg"></div>
+        <canvas id="menu-tree" aria-hidden="true"></canvas>
+        <div class="menu-layout">
+            <div class="menu-hero-wrap"><canvas id="menu-hero" width="480" height="360"></canvas></div>
+            <div class="menu-col">
+                <img class="logo" data-logo src="assets/img/logo_ru.png" alt="" draggable="false">
+                <div class="menu-buttons">
+                    <button class="btn btn-gold btn-xl" id="play-btn"><span class="ic-slot" data-ic="play"></span><span data-i18n="menu.play">Играть</span></button>
+                    <button class="btn btn-teal btn-lg" id="daily-btn"><span class="ic-slot" data-ic="calendar"></span><span data-i18n="menu.daily">Задание дня</span><i class="dot" id="daily-dot"></i></button>
+                    <div class="btn-row">
+                        <button class="btn btn-teal" id="day-btn"><span class="ic-slot" data-ic="flame"></span><span data-i18n="menu.day">Испытание дня</span></button>
+                        <button class="btn btn-purple" id="editor-btn"><span class="ic-slot" data-ic="gear"></span><span data-i18n="menu.editor">Конструктор</span></button>
+                        <button class="btn btn-purple" id="skins-btn"><span class="ic-slot" data-ic="hand"></span><span data-i18n="menu.skins">Скины</span></button>
+                        <button class="btn btn-purple" id="ach-btn"><span class="ic-slot" data-ic="trophy"></span><span data-i18n="menu.ach">Награды</span></button>
+                        <button class="btn btn-purple" id="records-btn"><span class="ic-slot" data-ic="medal"></span><span data-i18n="menu.records">Рекорды</span></button>
+                        <button class="btn btn-gold" id="workshop-btn"><span class="ic-slot" data-ic="coin"></span><span data-i18n="menu.workshop">Мастерская</span></button>
+                        <button class="btn btn-purple" id="contracts-btn"><span class="ic-slot" data-ic="trophy"></span><span data-i18n="menu.contracts">Контракты</span></button>
+                        <button class="btn btn-gold" id="weekly-btn"><span class="ic-slot" data-ic="star"></span><span data-i18n="menu.weekly">Неделя</span></button>
+                        <button class="btn btn-dark btn-sq" id="settings-btn" data-i18n-title="menu.settings" title="Настройки" aria-label="Настройки"><span class="ic-slot" data-ic="gear"></span></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="menu-stats" id="menu-stats"></div>
+        <div class="menu-foot" id="menu-foot"></div>
+    </section>
+
+    <!-- ВЫБОР УРОВНЯ -->
+    <section id="levels-screen" class="screen scene">
+        <div class="scene-bg dim"></div>
+        <header class="topbar">
+            <button class="btn btn-dark btn-sq" data-back data-i18n-title="back" aria-label="Back"><span class="ic-slot" data-ic="back"></span></button>
+            <h1 class="ribbon"><span data-i18n="levels.title">Выбор уровня</span></h1>
+        </header>
+        <div class="scroll" id="levels-scroll"><div class="levels-grid" id="levels-grid">
+    </section>
+
+    <!-- СКИНЫ -->
+    <section id="skins-screen" class="screen scene">
+        <div class="scene-bg dim"></div>
+        <header class="topbar">
+            <button class="btn btn-dark btn-sq" data-back data-i18n-title="back" aria-label="Back"><span class="ic-slot" data-ic="back"></span></button>
+            <h1 class="ribbon"><span data-i18n="skins.title">Скины</span></h1>
+            <div class="chip" id="skins-count"></div>
+        </header>
+        <div class="skins-layout">
+            <aside class="panel skin-preview" id="skin-preview">
+                <div class="rarity-tag" id="sp-rarity"></div>
+                <canvas id="sp-canvas" width="420" height="330"></canvas>
+                <h2 id="sp-name"></h2>
+                <p id="sp-desc"></p>
+                <div class="sp-need" id="sp-need"></div>
+                <button class="btn btn-gold btn-lg" id="sp-select"><span class="ic-slot" data-ic="check"></span><span data-i18n="skins.apply">Применить</span></button>
+            </aside>
+            <div class="skins-main">
+                <div class="skin-sets" id="skin-sets"></div>
+                <div class="scroll skins-scroll"><div class="skins-grid" id="skins-grid"></div></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ДОСТИЖЕНИЯ -->
+    <section id="ach-screen" class="screen scene">
+        <div class="scene-bg dim"></div>
+        <header class="topbar">
+            <button class="btn btn-dark btn-sq" data-back data-i18n-title="back" aria-label="Back"><span class="ic-slot" data-ic="back"></span></button>
+            <h1 class="ribbon"><span data-i18n="ach.title">Награды</span></h1>
+            <div class="chip" id="ach-count"></div>
+        </header>
+        <div class="scroll"><div class="ach-grid" id="ach-grid"></div></div>
+    </section>
+
+    <!-- РЕКОРДЫ -->
+    <section id="records-screen" class="screen scene">
+        <div class="scene-bg dim"></div>
+        <header class="topbar">
+            <button class="btn btn-dark btn-sq" data-back data-i18n-title="back" aria-label="Back"><span class="ic-slot" data-ic="back"></span></button>
+            <h1 class="ribbon"><span data-i18n="rec.title">Рекорды</span></h1>
+            <div class="chip" id="rec-total"></div>
+        </header>
+        <div class="rec-tabs">
+            <button class="tab active" id="tab-mine" data-i18n="rec.mine">Мои рекорды</button>
+            <button class="tab" id="tab-top" data-i18n="rec.top">Рейтинг</button>
+            <button class="tab" id="tab-perfect" data-i18n="rec.perfect">Идеальные</button>
+            <button class="tab" id="tab-time" data-i18n="rec.time">По времени</button>
+        </div>
+        <div class="panel rec-auth" id="rec-auth"><p id="rec-auth-text"></p><button class="btn btn-teal btn-sm" id="rec-login"><span data-i18n="rec.login">Войти</span></button></div>
+        <div class="scroll"><div id="rec-body" class="rec-body"></div></div>
+    </section>
+
+    <!-- НАСТРОЙКИ -->
+    <section id="editor-screen" class="screen scene">
+        <div class="scene-bg dim"></div>
+        <header class="topbar">
+            <button class="btn btn-dark btn-sq" data-back data-i18n-title="back" aria-label="Back"><span class="ic-slot" data-ic="back"></span></button>
+            <h1 class="ribbon"><span data-i18n="ed.title">Конструктор</span></h1>
+            <button class="btn btn-dark btn-sq" id="ed-test" data-i18n-title="ed.test" title="Проверить"><span class="ic-slot" data-ic="play"></span></button>
+        </header>
+        <div class="scroll">
+            <div class="ed-name">
+                <input class="ws-input" id="ed-name" maxlength="24" placeholder="Название уровня">
+                <button class="btn btn-gold btn-sm" id="ed-check"><span data-i18n="ed.check">Проверить</span></button>
+                <button class="btn btn-teal btn-sm" id="ed-share"><span data-i18n="ed.share">Код</span></button>
+                <button class="btn btn-dark btn-sm" id="ed-clear"><span data-i18n="ed.clear">Очистить</span></button>
+            </div>
+            <div id="ed-result"></div>
+            <div class="ed-palette" id="ed-palette"></div>
+            <canvas id="ed-canvas" class="ed-canvas" width="1200" height="340"></canvas>
+            <p class="ws-lead" data-i18n="ed.hint">Ставьте блоки в нижний ряд — это земля. Верхние ряды — высота.</p>
+            <div class="ed-saved" id="ed-saved"></div>
+        </div>
+    </section>
+
+    <section id="daily-screen" class="screen scene">
+        <div class="scene-bg dim"></div>
+        <header class="topbar">
+            <button class="btn btn-dark btn-sq" data-back data-i18n-title="back" aria-label="Back"><span class="ic-slot" data-ic="back"></span></button>
+            <h1 class="ribbon"><span data-i18n="day.title">Испытание дня</span></h1>
+            <span class="ws-coins" id="day-code"></span>
+        </header>
+        <div class="scroll">
+            <div id="day-body"></div>
+            <div class="ws-lead" id="day-share"></div>
+            <input class="ws-input" id="day-code-input" maxlength="6" autocomplete="off" spellcheck="false" placeholder="ABC234">
+        </div>
+    </section>
+
+    <section id="weekly-screen" class="screen scene">
+        <div class="scene-bg dim"></div>
+        <header class="topbar">
+            <button class="btn btn-dark btn-sq" data-back data-i18n-title="back" aria-label="Back"><span class="ic-slot" data-ic="back"></span></button>
+            <h1 class="ribbon"><span data-i18n="wk.title">Задание недели</span></h1>
+            <span class="ws-coins" id="wk-coins"></span>
+        </header>
+        <div class="scroll">
+            <div id="wk-body"></div>
+            <div class="ws-lead" id="wk-season"></div>
+        </div>
+    </section>
+
+    <section id="contracts-screen" class="screen scene">
+        <div class="scene-bg dim"></div>
+        <header class="topbar">
+            <button class="btn btn-dark btn-sq" data-back data-i18n-title="back" aria-label="Back"><span class="ic-slot" data-ic="back"></span></button>
+            <h1 class="ribbon"><span data-i18n="ct.title">Контракты</span></h1>
+            <span class="ws-coins" id="ct-coins"></span>
+        </header>
+        <div class="scroll">
+            <p class="ws-lead" data-i18n="ct.lead">Три предложения, одно активно. Выполнил — получай награду и бери следующее.</p>
+            <div id="ct-active"></div>
+            <div class="ws-grid" id="ct-grid"></div>
+        </div>
+    </section>
+
+    <section id="workshop-screen" class="screen scene">
+        <div class="scene-bg dim"></div>
+        <header class="topbar">
+            <button class="btn btn-dark btn-sq" data-back data-i18n-title="back" aria-label="Back"><span class="ic-slot" data-ic="back"></span></button>
+            <h1 class="ribbon"><span data-i18n="ws.title">Мастерская</span></h1>
+            <span class="ws-coins" id="ws-coins"></span>
+        </header>
+        <div class="scroll">
+            <p class="ws-lead" data-i18n="ws.lead">Монеты тратятся здесь. Улучшения не делают забег легче — они дают запас прочности на случай неудачи.</p>
+            <div class="ws-grid" id="ws-grid"></div>
+        </div>
+    </section>
+
+    <section id="settings-screen" class="screen scene">
+        <div class="scene-bg dim"></div>
+        <header class="topbar">
+            <button class="btn btn-dark btn-sq" data-back data-i18n-title="back" aria-label="Back"><span class="ic-slot" data-ic="back"></span></button>
+            <h1 class="ribbon"><span data-i18n="settings.title">Настройки</span></h1>
+            <span></span>
+        </header>
+        <div class="scroll">
+            <div class="settings-grid">
+                <div class="panel set-card">
+                    <h3><span class="ic-slot" data-ic="music"></span><span data-i18n="set.music">Музыка</span></h3>
+                    <input type="range" min="0" max="100" step="5" id="set-music" aria-label="Громкость музыки">
+                    <h3><span class="ic-slot" data-ic="sound"></span><span data-i18n="set.sfx">Звуки</span></h3>
+                    <input type="range" min="0" max="100" step="5" id="set-sfx" aria-label="Громкость звуков">
+                    <h3><span class="ic-slot" data-ic="star"></span><span data-i18n="set.premium">Эффекты</span></h3>
+                    <label class="switch" id="premium-switch" data-i18n-title="set.premium.tip">
+                        <input type="checkbox" id="premium-toggle" checked><i class="switch-knob"></i><span data-i18n="set.premium.on">Свечение и зерно</span>
+                    </label>
+                    <h3><span class="ic-slot" data-ic="hand"></span><span data-i18n="set.assist">Мягкий режим</span></h3>
+                    <label class="switch" id="assist-switch" data-i18n-title="set.assist.tip">
+                        <input type="checkbox" id="assist-toggle"><i class="switch-knob"></i><span data-i18n="set.assist">Мягкий режим</span>
+                    </label>
+                </div>
+                <div class="panel set-card">
+                    <h3><span class="ic-slot" data-ic="gear"></span><span data-i18n="set.controls">Управление</span></h3>
+                    <div class="key-row"><span data-i18n="set.jump">Прыжок</span><button class="btn btn-purple btn-sm keybtn" id="key-jump"></button></div>
+                    <div class="key-row"><span data-i18n="set.pause">Пауза</span><button class="btn btn-purple btn-sm keybtn" id="key-pause"></button></div>
+                    <p class="hint" data-i18n="set.hint"></p>
+                </div>
+                <div class="panel set-card how">
+                    <h3><span class="ic-slot" data-ic="star"></span><span data-i18n="set.how">Как играть</span></h3>
+                    <ul><li data-i18n="how.1"></li><li data-i18n="how.2"></li><li data-i18n="how.3"></li><li data-i18n="how.4"></li><li data-i18n="how.5"></li><li data-i18n="how.6"></li><li data-i18n="how.7"></li><li data-i18n="how.8"></li></ul>
+                </div>
+                <div class="panel set-card">
+                    <h3><span class="ic-slot" data-ic="trash"></span><span data-i18n="set.data">Данные</span></h3>
+                    <button class="btn btn-red btn-sm" id="reset-btn"><span class="ic-slot" data-ic="trash"></span><span data-i18n="set.reset">Сбросить прогресс</span></button>
+                    <p class="hint" data-i18n="set.reset.hint"></p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ИГРОВОЙ ЭКРАН (сам холст — под интерфейсом) -->
+    <section id="game-screen" class="screen"></section>
+
+    <!-- ОВЕРЛЕИ -->
+    <div id="pause-overlay" class="overlay">
+        <div class="panel modal">
+            <h2 class="ribbon"><span data-i18n="pause.title">Пауза</span></h2>
+            <div class="modal-stats" id="pause-info"></div>
+            <div class="modal-buttons">
+                <button class="btn btn-gold btn-lg" id="resume-btn"><span class="ic-slot" data-ic="play"></span><span data-i18n="pause.resume">Продолжить</span></button>
+                <button class="btn btn-teal" id="pause-restart"><span class="ic-slot" data-ic="retry"></span><span data-i18n="pause.restart">Заново</span></button>
+                <button class="btn btn-dark" id="pause-menu"><span class="ic-slot" data-ic="home"></span><span data-i18n="pause.menu">В меню</span></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="dead-overlay" class="overlay">
+        <div class="panel modal dead">
+            <h2 class="ribbon red"><span id="dead-title">Ой!</span></h2>
+            <div class="dead-meter"><div class="dead-fill" id="dead-fill"></div><span id="dead-pct">0%</span></div>
+            <div class="dead-cause" id="dead-cause"></div>
+                <div class="modal-stats" id="dead-info"></div>
+            <p class="tip" id="dead-tip"></p>
+            <div class="modal-buttons">
+                <button class="btn btn-gold btn-xl" id="retry-btn"><span class="ic-slot" data-ic="retry"></span><span data-i18n="dead.retry">Ещё раз</span></button>
+                <button class="btn btn-teal btn-hint" id="hint-btn" style="display:none"><span class="ic-slot" data-ic="play"></span><span data-i18n="hint.btn">Подсказка</span></button>
+                <button class="btn btn-teal btn-revive" id="revive-btn" style="display:none"><span class="ic-slot" data-ic="play"></span><span data-i18n="dead.revive">Продолжить за рекламу</span></button>
+                <button class="btn btn-dark" id="dead-menu"><span class="ic-slot" data-ic="home"></span><span data-i18n="pause.menu">В меню</span></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="complete-overlay" class="overlay">
+        <div class="panel modal complete">
+            <h2 class="ribbon gold"><span id="cmp-title" data-i18n="cmp.title">Уровень пройден!</span></h2>
+            <div class="cmp-level" id="cmp-level"></div>
+            <div class="cmp-stars" id="cmp-stars"></div>
+            <div class="cmp-rows" id="cmp-rows"></div>
+            <div class="cmp-unlocks" id="cmp-unlocks"></div>
+            <div class="modal-buttons">
+                <button class="btn btn-gold btn-xl" id="next-btn"><span class="ic-slot" data-ic="next"></span><span data-i18n="cmp.next">Дальше</span></button>
+                <button class="btn btn-teal btn-revive" id="double-btn" style="display:none"><span class="ic-slot" data-ic="star"></span><span data-i18n="cmp.double">Удвоить монеты за рекламу</span></button>
+                <button class="btn btn-teal" id="cmp-retry"><span class="ic-slot" data-ic="retry"></span><span data-i18n="cmp.again">Ещё раз</span></button>
+                <button class="btn btn-dark" id="cmp-menu"><span class="ic-slot" data-ic="home"></span><span data-i18n="pause.menu">В меню</span></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="cutscene-overlay" class="overlay cut">
+        <div class="cut-card">
+            <canvas id="cut-hero" width="300" height="230"></canvas>
+            <div class="cut-bubble"><p id="cut-text"></p><span class="cut-hint" data-i18n="tap.continue">Нажмите, чтобы продолжить</span></div>
+            <button class="btn btn-dark btn-sm cut-skip" id="cut-skip"><span data-i18n="skip">Пропустить</span></button>
+        </div>
+    </div>
+
+    <div id="confirm-overlay" class="overlay">
+        <div class="panel modal small">
+            <h2 id="confirm-title"></h2>
+            <p id="confirm-text"></p>
+            <div class="modal-buttons row">
+                <button class="btn btn-red" id="confirm-yes"><span data-i18n="yes">Да</span></button>
+                <button class="btn btn-dark" id="confirm-no"><span data-i18n="cancel">Отмена</span></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="ad-overlay" class="overlay ad">
+        <div class="panel modal small"><h2 data-i18n="ad.title">Реклама</h2><p data-i18n="ad.text">Игра продолжится сразу после рекламы…</p></div>
+    </div>
+
+    <div id="daily-overlay" class="overlay">
+        <div class="panel modal daily">
+            <h2 class="ribbon"><span data-i18n="daily.title">Задание дня</span></h2>
+            <div class="daily-card" id="daily-card"></div>
+            <div class="modal-stats" id="daily-info"></div>
+            <div class="modal-buttons">
+                <button class="btn btn-gold btn-lg" id="daily-play"><span class="ic-slot" data-ic="play"></span><span data-i18n="daily.play">Играть</span></button>
+                <button class="btn btn-dark" id="daily-close"><span data-i18n="close">Закрыть</span></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+</main>
+
+<!-- Подсказка поворота для телефонов -->
+<div id="rotate-hint" class="rotate-hint"><canvas id="rotate-hero" width="160" height="110"></canvas><p data-i18n="rotate">Поверните устройство горизонтально</p></div>
+
+<script src="js/data.js"></script>
+<script src="js/skinsplus.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/pkb.js"></script>
+<script src="js/hand.js"></script>
+<script src="js/envs.js"></script>
+<script src="js/envdata.js"></script>
+<script src="js/envobj.js"></script>
+<script src="js/envmusic.js"></script>
+<script src="js/boss.js"></script>
+<script src="js/bossdata.js"></script>
+<script src="js/workshop.js"></script>
+<script src="js/contracts.js"></script>
+<script src="js/achdata.js"></script>
+<script src="js/weekly.js"></script>
+<script src="js/daily.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/curvefix.js"></script>
+<script src="js/flipfix.js"></script>
+<script src="js/pitfix.js"></script>
+<script src="js/spacingfix.js"></script>
+<script src="js/pitfix2.js"></script>
+<script src="js/terrainfix.js"></script>
+<script src="js/finishfix.js"></script>
+<script src="js/trapfix.js"></script>
+<script src="js/roomfix.js"></script>
+<script src="js/runoutfix.js"></script>
+<script src="js/pitspacing.js"></script>
+<script src="js/forests.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/game.js"></script>
+<script src="js/endless.js"></script>
+<script src="js/actors.js"></script>
+<script src="js/actors_forest.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/plus.js"></script>
+<script src="js/newyear.js"></script>
+<script src="js/tutorial.js"></script>
+<script src="js/privacytext.js"></script>
+<script src="js/pkbgate.js"></script>
+<script src="js/polish.js"></script>
+<script src="js/polish2.js"></script>
+<script src="js/polish3.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
