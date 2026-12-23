@@ -3,8 +3,8 @@
    shield / wind / wrench / scroll добавлены вместе с этим файлом). */
 GD.achievements.push({"id":"relic5","name":"Первые самоцветы","name_en":"First gems","desc":"Собрать 5 реликвий","desc_en":"Collect 5 relics","icon":"gem","unlock":{"type":"relics","val":5}},
   {"id":"relic15","name":"Коллекционер","name_en":"Collector","desc":"Собрать 15 реликвий","desc_en":"Collect 15 relics","icon":"gem","unlock":{"type":"relics","val":15}},
-  {"id":"relicAll","name":"Полный алмаз","name_en":"Full set","desc":"Собрать ВСЕ реликвии (76)","desc_en":"Collect every relic (76)","icon":"gem","unlock":{"type":"relics","val":76}},
-  {"id":"relicW0","name":"Самоцветы мира","name_en":"World gems","desc":"Собрать все реликвии: Сказочная долина (20)","desc_en":"Collect every relic in Fairy Valley (20)","icon":"gem","unlock":{"type":"relicWorld","val":20,"world":0}},
+  {"id":"relicAll","name":"Полный алмаз","name_en":"Full set","desc":"Собрать ВСЕ реликвии (66)","desc_en":"Collect every relic (66)","icon":"gem","unlock":{"type":"relics","val":66}},
+  {"id":"relicW0","name":"Самоцветы мира","name_en":"World gems","desc":"Собрать все реликвии: Сказочная долина (10)","desc_en":"Collect every relic in Fairy Valley (10)","icon":"gem","unlock":{"type":"relicWorld","val":10,"world":0}},
   {"id":"relicW1","name":"Самоцветы мира","name_en":"World gems","desc":"Собрать все реликвии: Снег и небеса (9)","desc_en":"Collect every relic in Snow and Skies (9)","icon":"gem","unlock":{"type":"relicWorld","val":9,"world":1}},
   {"id":"relicW2","name":"Самоцветы мира","name_en":"World gems","desc":"Собрать все реликвии: Огонь и камень (9)","desc_en":"Collect every relic in Fire and Stone (9)","icon":"gem","unlock":{"type":"relicWorld","val":9,"world":2}},
   {"id":"relicW3","name":"Самоцветы мира","name_en":"World gems","desc":"Собрать все реликвии: Космос (10)","desc_en":"Collect every relic in Outer Space (10)","icon":"gem","unlock":{"type":"relicWorld","val":10,"world":3}},

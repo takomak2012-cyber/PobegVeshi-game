@@ -118,7 +118,7 @@
                 spike: en ? ['Spikes!', 'Jump over'] : ['Шипы!', 'Перепрыгни'],
                 gap: en ? ['Gap', 'Jump across'] : ['Яма', 'Прыгай через ямы'],
                 wide: en ? ['Wide gap', 'Hold the jump'] : ['Широкая яма', 'Удерживай прыжок'],
-                run: en ? ['Collect coins', 'Spend them in the wardrobe'] : ['Собирай монеты', 'Они пригодятся в гардеробе'],
+                run: en ? ['Collect coins', 'Spend them in the workshop'] : ['Собирай монеты', 'Они пригодятся в мастерской'],
                 finish: en ? ['Finish!', 'Reach the arch'] : ['Финиш!', 'Доберись до арки']
             };
             var t = map[key], W = g.W || 800, H = g.H || 450;

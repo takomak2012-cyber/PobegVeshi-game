@@ -994,7 +994,7 @@ var Render = window.Render = {
         /* тёплый свет (на минимальном качестве пропускаем: это большая
            аддитивная заливка почти на весь экран) */
         if (!this.lowFx2) {
-            c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.05 + bp * 0.03;
+            c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.14 + bp * 0.05;
             var gl = this.glowSprite(P.glow);
             c.drawImage(gl, -60, HOR - 340, W * 0.8, 540);
             c.restore();

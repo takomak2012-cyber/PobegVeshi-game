@@ -51,7 +51,7 @@ window.Game = {
     levelIndex: 0, level: null, attempt: 0, progress: 0, swim: false, camY: 0, assist: 0,
     scrollX: 0, dir: 1, revT: 0, speed: 300, timeScale: 1, slowT: 0, boostT: 0,
     deadTimer: 0, finishT: -1, countdownTimer: 0, countdownTotal: 0, warpTo: -1, invT: 0, deathX: 0, deathCount: 0, freezeT: 0, punchAmt: 0,
-    levelTime: 0, beatPulse: 0, beatIdx: 0, clock: 0,
+    levelTime: 0, realTime: 0, beatPulse: 0, beatIdx: 0, clock: 0,
     practice: false, daily: false, checkpoints: [], lastCP: null,
 
     player: { x: 0, y: 0, vy: 0, grounded: true, dead: false, coyote: 0, jbuf: 0, sq: 0, run: 0, airT: 0, landT: 0, jumpT: 0, tilt: 0, exitVx: 0, slopeVy: 0, wasGrounded: false, iceT: 0, windX: 0, airX: 0, driftT: 0 },
@@ -254,13 +254,14 @@ checkNearMiss: function () {
     loadLevel: function (index, opts) {
         opts = opts || {};
         this.levelIndex = index;
-        this.level = GD.levels[index];
+        this.level = opts.customLevel || GD.levels[index];
         this.swim = this.level.mode === 'swim';
         this._prepare(this.level);
         this.attempt = 0;
-        this.levelTime = 0;
-        this.practice = false;
+        this.levelTime = 0; this.realTime = 0;
+        this.practice = !!opts.practice;
         this.daily = !!opts.daily;
+        this.dailyChallenge = opts.dailyChallenge || null;
         this.endless = !!opts.endless;
         /* модификатор испытания дня (детерминирован по коду дня) */
         this.gravMul = (this.level.mod && this.level.mod.gravity) || 1;
@@ -274,11 +275,13 @@ checkNearMiss: function () {
         /* ПРИЗРАК: эталон лучшего забега хранится в сохранении и виден сразу,
            а не только в режиме подсказки. */
         try {
-            var sdG = Save.get(), gsid = this.level.sid;
-            var savedGhost = sdG.ghosts && sdG.ghosts[gsid];
-            if (savedGhost && savedGhost.length >= 12) {
-                this.bestRec = savedGhost.slice();
-                this.bestX = savedGhost[savedGhost.length - 3] || 0;
+            if (!this.dailyChallenge) {
+                var sdG = Save.get(), gsid = this.level.sid;
+                var savedGhost = sdG.ghosts && sdG.ghosts[gsid];
+                if (savedGhost && savedGhost.length >= 12) {
+                    this.bestRec = savedGhost.slice();
+                    this.bestX = savedGhost[savedGhost.length - 3] || 0;
+                }
             }
         } catch (e) { }
         this.reset(true);
@@ -338,7 +341,7 @@ checkNearMiss: function () {
         this.rec = []; this.recT = 0; this.hintActive = false; this.hintT = 0; this.hintJump = 0;
         this.particles.length = 0; this.floaters.length = 0;
         this.shake = 0; this.flash = 0; this.beatPulse = 0;
-        if (!this.lastCP) this.levelTime = 0;
+        if (!this.lastCP) { this.levelTime = 0; this.realTime = 0; }
         this.attempt++;
         this.near.length = 0;
         Input.reset();
@@ -465,6 +468,9 @@ checkNearMiss: function () {
         }
         // подсказка: показываем запись лучшей попытки, физика отключена
         if (this.hintActive) { this.updateHint(dt); this.updateFx(dt); return; }
+        /* реальное время забега: не зависит от замедления и паузы,
+           именно его показываем в итогах и пишем в рекорды */
+        if (this.state === 'playing') this.realTime = (this.realTime || 0) + dt;
         var sdt = dt * this.timeScale;
         var n = Math.max(1, Math.ceil(sdt / STEP)), h = sdt / n;
         for (var i = 0; i < n; i++) {
@@ -539,7 +545,7 @@ checkNearMiss: function () {
     },
     /* сохраняем попытку как эталон, если она прошла дальше предыдущей */
     keepBest: function () {
-        if (this.practice || this.rec.length < 12) return;
+        if (this.practice || this.dailyChallenge || this.rec.length < 12) return;
         if (this.scrollX <= this.bestX) return;
         this.bestX = this.scrollX;
         this.bestRec = this.rec.slice();
@@ -860,7 +866,7 @@ if (this.comboTimer > 0) { this.comboTimer -= h; if (this.comboTimer <= 0) this.
             p.vy = onCeil ? -jf : jf;
             if (onCeil) p.ceilMode = false;
             p.grounded = false; p.coyote = 0; p.jbuf = 0; p.jumpT = 0.18; p.airT = 0;
-            Save.get().totalJumps++; this.runJumps++; this.contract('jumps', 1); if (typeof Weekly !== 'undefined') Weekly.bump(Save.get(), 'jumpsWeek', 1);
+            Save.get().totalJumps++; this.runJumps++; this.contract('jumps', 1); if (typeof Weekly !== 'undefined' && !this.practice && !this.dailyChallenge) Weekly.bump(Save.get(), 'jumpsWeek', 1);
             this.onJump();
         }
         if (!p.grounded) p.airT += h;
@@ -1020,7 +1026,7 @@ if (this.comboTimer > 0) { this.comboTimer -= h; if (this.comboTimer <= 0) this.
         if (lv.secret && !this.secretGot) {
             var sc2 = lv.secret, sgx = sc2.x + sx0, sgy = GY + sc2.y;
             if (Math.abs(p.x - sgx) < 36 && Math.abs((p.y - sz / 2) - sgy) < 42) {
-                this.secretGot = true; this.bonusCoins += 5; this.contract('relics', 1); if (typeof Weekly !== 'undefined') Weekly.bump(Save.get(), 'relicsWeek', 1);
+                this.secretGot = true; this.bonusCoins += 5; this.contract('relics', 1); if (typeof Weekly !== 'undefined' && !this.practice && !this.dailyChallenge) Weekly.bump(Save.get(), 'relicsWeek', 1);
                 this.addCombo(10);
                 Sound.relic();
                 this.hitStop(0.12); this.punch(0.2);
@@ -1485,10 +1491,10 @@ if (this.comboTimer > 0) { this.comboTimer -= h; if (this.comboTimer <= 0) this.
         if (window.YSDK) YSDK.gameplayStop();
         this.deathFx();
         var sd = Save.get();
-        if (!this.practice) {
+        if (!this.practice && !this.dailyChallenge) {
             this.keepBest();          // лучшая попытка становится эталоном для подсказки
             sd.totalDeaths++; sd.totalAttempts++; sd._rsyaCount = (sd._rsyaCount || 0) + 1;
-            this.runDeaths = (this.runDeaths || 0) + 1; if (typeof Weekly !== 'undefined') Weekly.bump(Save.get(), 'deathsWeek', 1);   // смерти за ТЕКУЩУЮ попытку
+            this.runDeaths = (this.runDeaths || 0) + 1; if (typeof Weekly !== 'undefined' && !this.practice && !this.dailyChallenge) Weekly.bump(Save.get(), 'deathsWeek', 1);   // смерти за ТЕКУЩУЮ попытку
             // статистика смертей по уровню -> предлагаем мягкий режим при частых смертях
             sd.deathsByLevel = sd.deathsByLevel || {};
             var dIdx = this.level ? this.level.sid : (this.levelIndex + 1);
@@ -1628,6 +1634,8 @@ if (this.comboTimer > 0) { this.comboTimer -= h; if (this.comboTimer <= 0) this.
     /* ---------- прогресс контрактов ---------- */
     /* Сюда сходятся события забега. Не трогаем сохранение, если контракта нет. */
     contract: function (kind, amount) {
+        /* тренировка и чужой код дня не двигают прогресс кампании */
+        if (this.practice || this.dailyChallenge) return;
         var sd = Save.get();
         /* модули прогресса подключаются отдельными файлами — проверяем
            наличие, иначе игра падает на ReferenceError вместо работы */
@@ -1680,10 +1688,48 @@ if (this.comboTimer > 0) { this.comboTimer -= h; if (this.comboTimer <= 0) this.
            давали бы третью звезду без сбора всех монет. */
         var stars = this.starsFor(this.coinsTaken || 0, total);
         var warp = this.warpTo >= 0 && this.warpTo < GD.levels.length ? this.warpTo : -1;
-        var res = { stars: stars, portalFloat: this.portalFloat || '', coins: this.collectedCoins + this.bonusCoins, total: total, combo: this.maxCombo, time: this.levelTime,
-                    attempt: this.attempt, newSkins: [], newAch: [], dailyBonus: 0, bestTime: false, index: idx, newStarsGained: 0, warp: warp,
+        var rt = Math.round((this.realTime || 0) * 100) / 100;
+        /* ---- «Прорыв»: финиш на 60 км, награда — только собранные монеты ---- */
+        if (this.endless) {
+            var eCoins = this.collectedCoins + this.bonusCoins;
+            var eDist = window.Endless ? Endless.dist() : 0;
+            if (eDist > (sd.endlessBest || 0)) sd.endlessBest = Math.round(eDist);
+            sd.totalCoins = (sd.totalCoins || 0) + eCoins;
+            sd.totalEarned = (sd.totalEarned || 0) + eCoins;
+            var res = { endless: true, distance: eDist, stars: stars, portalFloat: this.portalFloat || '', coins: eCoins, total: total, combo: this.maxCombo, time: rt,
+                    attempt: this.attempt, newSkins: [], newAch: [], dailyBonus: 0, bestTime: false, index: idx, newStarsGained: 0, warp: -1,
                     comboBonus: 0, comboMult: 1, gotRelic: false, gotPerfect: false, dailyTasks: [] };
+            if (window.Endless) Endless.stop();
+            res.newAch = Save.checkAchievements();
+            res.newSkins = Save.checkSkinUnlocks();
+            Save.commit();
+            return res;
+        }
+        /* ---- код дня: отдельный зачёт, кампанию не трогаем ---- */
+        if (this.dailyChallenge) {
+            var dcCode = this.dailyChallenge;
+            var pct = total > 0 ? Math.round((this.coinsTaken || 0) / total * 100) : 100;
+            if (!sd.dayResults) sd.dayResults = {};
+            var prev = sd.dayResults[dcCode];
+            var rec = { code: dcCode, coinsPct: pct, time: rt, perfect: stars >= 3 };
+            if (!prev || rec.time < prev.time || (rec.time === prev.time && pct > prev.coinsPct)) sd.dayResults[dcCode] = rec;
+            var dCoins = this.collectedCoins + this.bonusCoins;
+            sd.totalCoins = (sd.totalCoins || 0) + dCoins;
+            sd.totalEarned = (sd.totalEarned || 0) + dCoins;
+            var res = { stars: stars, portalFloat: this.portalFloat || '', coins: dCoins, total: total, combo: this.maxCombo, time: rt,
+                    attempt: this.attempt, newSkins: [], newAch: [], dailyBonus: 0, bestTime: false, index: idx, newStarsGained: 0, warp: -1,
+                    comboBonus: 0, comboMult: 1, gotRelic: false, gotPerfect: stars >= 3, dailyTasks: [], dailyChallenge: dcCode, dayPct: pct };
+            res.newAch = Save.checkAchievements();
+            res.newSkins = Save.checkSkinUnlocks();
+            Save.commit();
+            if (window.YSDK) YSDK.reportProgress(sd, idx, res);
+            return res;
+        }
+        var res = { stars: stars, portalFloat: this.portalFloat || '', coins: this.collectedCoins + this.bonusCoins, total: total, combo: this.maxCombo, time: rt,
+                    attempt: this.attempt, newSkins: [], newAch: [], dailyBonus: 0, bestTime: false, index: idx, newStarsGained: 0, warp: warp,
+                    comboBonus: 0, comboMult: 1, gotRelic: false, gotPerfect: false, dailyTasks: [], practice: this.practice };
         if (!this.practice) {
+            var earned = 0;
             // страховка: старые/повреждённые сохранения не должны ломать прохождение
             if (!sd.bestProgress) sd.bestProgress = {};
             if (!sd.stars) sd.stars = {};
@@ -1703,6 +1749,7 @@ if (this.comboTimer > 0) { this.comboTimer -= h; if (this.comboTimer <= 0) this.
             res.perfectCount = Object.keys(sd.perfect).filter(function (k) { return sd.perfect[k]; }).length;
             sd.totalStars = Save.totalStars();
             sd.totalCoins += this.collectedCoins + this.bonusCoins;
+            earned += this.collectedCoins + this.bonusCoins;
             /* НАБОРЫ СКИНОВ: каждый закрытый набор даёт +5% монет за уровень.
                Считаем от собранного, но НЕ подмешиваем в звёзды: звёзды уже
                посчитаны выше, иначе наборы упрощали бы «идеал». */
@@ -1710,9 +1757,9 @@ if (this.comboTimer > 0) { this.comboTimer -= h; if (this.comboTimer <= 0) this.
             if (setPct > 0) {
                 var setAdd = Math.round((this.collectedCoins + this.bonusCoins) * setPct / 100);
                 if (setAdd > 0) {
-                    sd.totalCoins += setAdd;
+                    sd.totalCoins += setAdd; earned += setAdd;
                     res.setBonus = setAdd; res.setPct = setPct;
-                    res.coins += setAdd;
+                    res.coins += setAdd; res.total += setAdd;
                 }
             }
             /* БОНУС ОТ РЕЛИКВИЙ: +1% за каждую найденную, максимум +25%.
@@ -1720,7 +1767,7 @@ if (this.comboTimer > 0) { this.comboTimer -= h; if (this.comboTimer <= 0) this.
             var rp = Save.relicCoinPct();
             if (rp > 0) {
                 var rAdd = Math.round((this.collectedCoins + this.bonusCoins) * rp / 100);
-                sd.totalCoins += rAdd;
+                sd.totalCoins += rAdd; earned += rAdd;
                 res.relicBonus = rAdd;
                 res.relicPct = rp;
             }
@@ -1729,7 +1776,7 @@ if (this.comboTimer > 0) { this.comboTimer -= h; if (this.comboTimer <= 0) this.
                выгоду, даже не понимая правила. */
             if (warp >= 0) {
                 var pAdd = Math.round((this.collectedCoins + this.bonusCoins) * 0.25);
-                sd.totalCoins += pAdd;
+                sd.totalCoins += pAdd; earned += pAdd;
                 res.portalBonus = pAdd;
             }
             /* «Алчный»: осознанный размен — меньше монет за уровень,
@@ -1747,6 +1794,8 @@ if (this.comboTimer > 0) { this.comboTimer -= h; if (this.comboTimer <= 0) this.
             if (typeof Weekly !== 'undefined') Weekly.bump(sd, 'levelsWeek', 1);
             /* ---- прогресс контрактов по итогам забега ---- */
             this.contract('combo', this.maxCombo);
+            if (!(this.runDeaths > 0)) this.contract('clean', 1);
+            if (stars >= 3) this.contract('perfect', 1);
             /* уровень с зоной окружения засчитываем один раз за игрока */
             if (lv.envZones && lv.envZones.length) {
                 if (!sd.envCounted) sd.envCounted = {};
@@ -1755,7 +1804,7 @@ if (this.comboTimer > 0) { this.comboTimer -= h; if (this.comboTimer <= 0) this.
             /* время на боссе: цель контракта задана в секундах */
             if (lv.boss && typeof Contracts !== 'undefined') {
                 var act = Contracts.active(sd);
-                if (act && act.def.type === 'bossTime' && this.levelTime <= act.def.need) this.contract('bossTime', 1);
+                if (act && act.def.type === 'bossTime' && rt <= act.def.need) this.contract('bossTime', 1);
             }
             // награда за длинное комбо: множитель даёт дополнительные монеты
             // (считаем по максимальному комбо за уровень, а не по текущему — к финишу он сбрасывается)
@@ -1763,11 +1812,11 @@ if (this.comboTimer > 0) { this.comboTimer -= h; if (this.comboTimer <= 0) this.
                 var mm = this.multiplierFor(this.maxCombo);
                 res.comboMult = mm;
                 res.comboBonus = Math.round(this.maxCombo * (mm - 1) * 0.5);
-                if (res.comboBonus > 0) sd.totalCoins += res.comboBonus;
+                if (res.comboBonus > 0) { sd.totalCoins += res.comboBonus; earned += res.comboBonus; }
             }
             // секретная реликвия засчитывается один раз за уровень
             if (this.secretGot && sd.secretCoins) { sd.secretCoins[sv] = true; res.gotRelic = true; }
-            var t = Math.round(this.levelTime * 100) / 100, bt = 'bestTime_' + sv;
+            var t = rt, bt = 'bestTime_' + sv;
             if (warp < 0) { if (!sd[bt] || t < sd[bt]) { sd[bt] = t; res.bestTime = true; } if (!sd.leaderboard[sv] || t < sd.leaderboard[sv]) sd.leaderboard[sv] = t; }
             if (this.maxCombo > (sd.bestCombo || 0)) sd.bestCombo = this.maxCombo;
             /* ---- флаги для коллекционерских достижений ---- */
@@ -1790,7 +1839,7 @@ if (this.comboTimer > 0) { this.comboTimer -= h; if (this.comboTimer <= 0) this.
                 sd.forestDone[sv] = 1;
                 if (!(this.runDeaths > 0)) sd.forestClean[sv] = 1;
             }
-                        sd.totalPlayTime = (sd.totalPlayTime || 0) + this.levelTime;
+                        sd.totalPlayTime = (sd.totalPlayTime || 0) + rt;
             if (warp >= 0) { sd.portalsFound = (sd.portalsFound || 0) + 1; }
             sd.totalAttempts++; sd._rsyaCount = (sd._rsyaCount || 0) + 1;
             if (this.daily) {
@@ -1800,7 +1849,7 @@ if (this.comboTimer > 0) { this.comboTimer -= h; if (this.comboTimer <= 0) this.
                     sd.dailyStreak = (sd.dailyDone === yest) ? (sd.dailyStreak || 0) + 1 : 1;
                     sd.dailyDone = seed;
                     res.dailyBonus = 10 + Math.min(sd.dailyStreak, 5) * 2;
-                    sd.totalCoins += res.dailyBonus;
+                    sd.totalCoins += res.dailyBonus; earned += res.dailyBonus;
                 }
             }
             res.newAch = Save.checkAchievements();
@@ -1813,8 +1862,9 @@ if (this.comboTimer > 0) { this.comboTimer -= h; if (this.comboTimer <= 0) this.
             var dGot = this.dailyClaim();
             if (dGot.length) {
                 res.dailyTasks = dGot;
-                for (var dt = 0; dt < dGot.length; dt++) { sd.totalCoins += dGot[dt].reward; res.dailyBonus += dGot[dt].reward; }
+                for (var dt = 0; dt < dGot.length; dt++) { sd.totalCoins += dGot[dt].reward; earned += dGot[dt].reward; res.dailyBonus += dGot[dt].reward; }
             }
+            sd.totalEarned = (sd.totalEarned || 0) + earned;
             Save.commit();
             if (window.YSDK) YSDK.reportProgress(sd, idx, res);
         }
@@ -2040,14 +2090,14 @@ if (this.comboTimer > 0) { this.comboTimer -= h; if (this.comboTimer <= 0) this.
     snapshot: function () {
         var p = this.player;
         return {
-            scrollX: this.scrollX, dir: this.dir, revT: this.revT, levelTime: this.levelTime, speed: this.speed, finishT: this.finishT, warpTo: this.warpTo,
+            scrollX: this.scrollX, dir: this.dir, revT: this.revT, levelTime: this.levelTime, realTime: this.realTime, speed: this.speed, finishT: this.finishT, warpTo: this.warpTo,
             p: { x: p.x, y: p.y, vy: p.vy, grounded: p.grounded, dead: p.dead, coyote: p.coyote, jbuf: p.jbuf, sq: p.sq, run: p.run, airT: p.airT, landT: p.landT, jumpT: p.jumpT, tilt: p.tilt, exitVx: p.exitVx, slopeVy: p.slopeVy, wasGrounded: p.wasGrounded },
             tb: Object.assign({}, this.tbSet), orb: Object.assign({}, this.orbSet), rv: Object.assign({}, this.rvSet), cr: Object.assign({}, this.crSet), kd: Object.assign({}, this.killed), wp: Object.assign({}, this.warpSet),
             lastGY: this._lastGY, st: this.state, input: [Input.jumpPressed, Input.jumpJust]
         };
     },
     restore: function (s) {
-        this.scrollX = s.scrollX; this.dir = s.dir; this.revT = s.revT; this.levelTime = s.levelTime; this.speed = s.speed; this.finishT = s.finishT; this.warpTo = s.warpTo;
+        this.scrollX = s.scrollX; this.dir = s.dir; this.revT = s.revT; this.levelTime = s.levelTime; this.realTime = s.realTime || 0; this.speed = s.speed; this.finishT = s.finishT; this.warpTo = s.warpTo;
         Object.assign(this.player, s.p);
         this.tbSet = Object.assign({}, s.tb); this.orbSet = Object.assign({}, s.orb); this.rvSet = Object.assign({}, s.rv); this.crSet = Object.assign({}, s.cr); this.killed = Object.assign({}, s.kd); this.warpSet = Object.assign({}, s.wp);
         this._lastGY = s.lastGY; this.state = s.st; this.timeScale = 1; this.slowT = 0; this.deadTimer = 0; this.chestSet = {};
@@ -2066,7 +2116,7 @@ Save.checkAchievements = function () {
         if (!u) continue;
         switch (u.type) {
             case 'level': met = sd.bestProgress[GD.sid(u.val)] !== undefined; break;
-            case 'totalCoins': met = (sd.totalCoins || 0) >= u.val; break;
+            case 'totalCoins': met = (sd.totalEarned || 0) >= u.val; break;
             case 'levels': met = done >= u.val; break;
             case 'allLevels': met = Save.baseCompletedCount() >= GD.levels.filter(function (l) { return !l.ny; }).length; break;
             case 'totalStars': met = stars >= u.val; break;

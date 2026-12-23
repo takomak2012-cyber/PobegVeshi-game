@@ -9,52 +9,52 @@
     var UPGRADES = [
         {
             id: 'revive', icon: '❤', max: 3,
-            cost: function (n) { return 3000 * n; },
+            cost: function (n) { return 600 * n; },
             val: function (n) { return n; },
             name: 'up.revive', desc: 'upDesc.revive', valTpl: 'up.val.revive',
-            note: 'Бесплатные воскрешения за забег. Тратятся раньше щитов реликвий и рекламы.'
+            note: 'upNote.revive'
         },
         {
             id: 'slowmo', icon: '⏱', max: 3,
-            cost: function (n) { return 4500 * n; },
+            cost: function (n) { return 800 * n; },
             val: function (n) { return 1 + (n - 1) * 0.6; },   // секунды
             name: 'up.slowmo', desc: 'upDesc.slowmo', valTpl: 'up.val.slowmo',
-            note: 'После воскрешения время замедляется — есть время сориентироваться.'
+            note: 'upNote.slowmo'
         },
         {
             id: 'combo', icon: '⚡', max: 3,
-            cost: function (n) { return 2500 * n; },
+            cost: function (n) { return 500 * n; },
             val: function (n) { return n; },                    // стартовое комбо
             name: 'up.combo', desc: 'upDesc.combo', valTpl: 'up.val.combo',
-            note: 'Стартовое комбо. Комбо даёт бонус монет в конце уровня.'
+            note: 'upNote.combo'
         },
         {
             id: 'magnet', icon: '🧲', max: 3,
-            cost: function (n) { return 2000 * n; },
+            cost: function (n) { return 400 * n; },
             val: function (n) { return 70 * n; },               // px радиуса
             name: 'up.magnet', desc: 'upDesc.magnet', valTpl: 'up.val.magnet',
-            note: 'Постоянный магнит монет в радиусе. Работает всегда, без расхода.'
+            note: 'upNote.magnet'
         },
         {
             id: 'headstart', icon: '⏩', max: 2,
-            cost: function (n) { return 8000 * n; },
+            cost: function (n) { return 1200 * n; },
             val: function (n) { return 150 * n; },              // px вперёд
             name: 'up.headstart', desc: 'upDesc.headstart', valTpl: 'up.val.headstart',
-            note: 'Старт уровня на N пикселей дальше. Пропускает только разгон.'
+            note: 'upNote.headstart'
         },
         {
             id: 'shieldcoin', icon: '🛡', max: 3,
-            cost: function (n) { return 3500 * n; },
+            cost: function (n) { return 700 * n; },
             val: function (n) { return 12 * n; },               // % шанс
             name: 'up.shieldcoin', desc: 'upDesc.shieldcoin', valTpl: 'up.val.shieldcoin',
-            note: 'Шанс простить смертельный удар и перенести героя в безопасное место. Зарядов — уровень улучшения.'
+            note: 'upNote.shieldcoin'
         },
         {
             id: 'greedy', icon: '💎', max: 3,
-            cost: function (n) { return 1800 * n; },
+            cost: function (n) { return 400 * n; },
             val: function (n) { return -8 * n; },              // минус ПРОЦЕНТ от монет уровня
             name: 'up.greedy', desc: 'upDesc.greedy', valTpl: 'up.val.greedy',
-            note: 'Меньше монет за уровень, но больше очков сезона. Честный размен: монеты против сезонной шкалы.'
+            note: 'upNote.greedy'
         }
     ];
 

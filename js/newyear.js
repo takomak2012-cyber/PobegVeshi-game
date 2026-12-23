@@ -486,8 +486,8 @@ Game.onLevelComplete = function () {
     [idx, idx + 1].forEach(function (i) { var l = G.levels[i]; if (l && l.ny && sd.unlockedLevels.indexOf(i) < 0) sd.unlockedLevels.push(i); });
     if (isNew) {
         var en = window.I18n && I18n.lang === 'en', msg = en ? '+100 coins: New Year level cleared' : '+100 монет: новогодний уровень пройден';
-        sd.totalCoins = (sd.totalCoins || 0) + 100;
-        if (G.levels.filter(function (l) { return l.ny; }).every(function (l) { return sd.bestProgress[l.sid] !== undefined; })) { sd.totalCoins += 1000; msg = en ? '+1000 coins: all New Year levels cleared!' : '+1000 монет: вся Новогодняя ночь пройдена!'; }
+        sd.totalCoins = (sd.totalCoins || 0) + 100; sd.totalEarned = (sd.totalEarned || 0) + 100;
+        if (G.levels.filter(function (l) { return l.ny; }).every(function (l) { return sd.bestProgress[l.sid] !== undefined; })) { sd.totalCoins += 1000; sd.totalEarned = (sd.totalEarned || 0) + 1000; msg = en ? '+1000 coins: all New Year levels cleared!' : '+1000 монет: вся Новогодняя ночь пройдена!'; }
         try { UI.toast(msg, 'star'); } catch (e) { }
     }
     Save.commit();

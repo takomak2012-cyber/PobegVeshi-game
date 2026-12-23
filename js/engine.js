@@ -325,7 +325,7 @@ window.Save = {
     defaults: function () {
         return {
             unlockedLevels: [0], bestProgress: {}, stars: {}, totalStars: 0,
-            totalCoins: 0, secretCoins: {}, coins: {},
+            totalCoins: 0, totalEarned: 0, secretCoins: {}, coins: {},
             selectedSkin: 'default', unlockedSkins: ['default'],
             achievements: [], totalAttempts: 0, totalJumps: 0, totalDeaths: 0,
             practiceMode: false, playerName: 'Игрок', bestCombo: 0, totalPlayTime: 0,
@@ -412,7 +412,9 @@ window.Save = {
     _normalize: function (s) {
         var def = this.defaults();
         if (!s || typeof s !== 'object') return def;
+        var hadEarned = typeof s.totalEarned === 'number';
         for (var k in def) { if (!(k in s)) s[k] = def[k]; }
+        if (!hadEarned) s.totalEarned = s.totalCoins || 0;
         this._migrateLevels(s);
         if (!s.settings) s.settings = def.settings;
         if (s.unlockedLevels.indexOf(0) < 0) s.unlockedLevels.unshift(0);
@@ -453,6 +455,7 @@ window.Save = {
         return false;
     },
     totalStars: function () { var t = 0, s = this.get().stars; for (var k in s) t += s[k]; return t; },
+    totalEarned: function () { return this.get().totalEarned || 0; },
     /* Отдача от реликвий. Раньше самоцвет был просто счётчиком: игрок их
        собирал и ничего не получал. Теперь каждая найденная реликвия даёт
        постоянный бонус, а каждые 10 — дополнительный щит (бесплатное
@@ -541,7 +544,7 @@ window.Save = {
             var u = sk.unlock, ok = false;
             if (!u) ok = true;
             else if (u.type === 'stars') ok = stars >= u.val;
-            else if (u.type === 'totalCoins') ok = d.totalCoins >= u.val;
+            else if (u.type === 'totalCoins') ok = (d.totalEarned || 0) >= u.val;
             else if (u.type === 'levels') ok = done >= u.val;
             else if (u.type === 'allLevels') ok = done >= baseN;
             /* Пиксельный скин открывается за 5 порталов. Этот тип условия
@@ -566,6 +569,8 @@ window.Save = {
                пройден, и считаются честно. */
             else if (u.type === 'forestLevels') ok = this.forestCount() >= u.val;
             else if (u.type === 'forestClean') ok = this.forestCleanCount() >= u.val;
+            /* «buy» — покупка в магазине скинов, здесь не открывается */
+            else if (u.type === 'buy') ok = false;
             if (ok) { d.unlockedSkins.push(sk.id); fresh.push(sk); }
         }
         return fresh;

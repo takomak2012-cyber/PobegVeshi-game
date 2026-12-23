@@ -4,15 +4,15 @@
 (function () {
     /* Типы прогресса. Каждый контракт = {id, type, need, reward, lv} */
     var POOL = [
-        { id: 'coinRun', type: 'coinsRun', lv: 1, need: 250, reward: 900, name: 'c.coinRun', desc: 'Собери {n} монет за один забег', icon: '💰' },
-        { id: 'noDie', type: 'clean', lv: 1, need: 3, reward: 1400, name: 'c.noDie', desc: 'Пройди {n} уровня без единой смерти', icon: '🛡' },
-        { id: 'jump50', type: 'jumps', lv: 1, need: 40, reward: 700, name: 'c.jump50', desc: 'Сделай {n} прыжков', icon: '⏱' },
-        { id: 'combo8', type: 'combo', lv: 2, need: 12, reward: 1200, name: 'c.combo8', desc: 'Держи комбо x{n}+', icon: '⚡' },
-        { id: 'relic3', type: 'relics', lv: 2, need: 3, reward: 1600, name: 'c.relic3', desc: 'Собери {n} реликвии за неделю', icon: '💎' },
-        { id: 'env5', type: 'envKills', lv: 3, need: 5, reward: 1800, name: 'c.env5', desc: 'Пройди {n} уровней с новыми зонами', icon: '🌫' },
-        { id: 'bossFast', type: 'bossTime', lv: 3, need: 45, reward: 2200, name: 'c.bossFast', desc: 'Пройди уровень-босс быстрее {n}с', icon: '👁' },
-        { id: 'perfectRun', type: 'perfect', lv: 4, need: 1, reward: 3000, name: 'c.perfectRun', desc: 'Идеальный уровень: 100% монет', icon: '★' },
-        { id: 'coinBig', type: 'coinsRun', lv: 4, need: 500, reward: 3600, name: 'c.coinBig', desc: 'Собери {n} монет за один забег', icon: '💎' }
+        { id: 'coinRun', type: 'coinsRun', lv: 1, need: 100, reward: 900, name: 'c.coinRun', desc: 'c.coinRun.d', icon: '💰' },
+        { id: 'noDie', type: 'clean', lv: 1, need: 3, reward: 1400, name: 'c.noDie', desc: 'c.noDie.d', icon: '🛡' },
+        { id: 'jump50', type: 'jumps', lv: 1, need: 40, reward: 700, name: 'c.jump50', desc: 'c.jump50.d', icon: '⏱' },
+        { id: 'combo8', type: 'combo', lv: 2, need: 12, reward: 1200, name: 'c.combo8', desc: 'c.combo8.d', icon: '⚡' },
+        { id: 'relic3', type: 'relics', lv: 2, need: 3, reward: 1600, name: 'c.relic3', desc: 'c.relic3.d', icon: '💎' },
+        { id: 'env5', type: 'envKills', lv: 3, need: 5, reward: 1800, name: 'c.env5', desc: 'c.env5.d', icon: '🌫' },
+        { id: 'bossFast', type: 'bossTime', lv: 3, need: 45, reward: 2200, name: 'c.bossFast', desc: 'c.bossFast.d', icon: '👁' },
+        { id: 'perfectRun', type: 'perfect', lv: 4, need: 1, reward: 3000, name: 'c.perfectRun', desc: 'c.perfectRun.d', icon: '★' },
+        { id: 'coinBig', type: 'coinsRun', lv: 4, need: 200, reward: 3600, name: 'c.coinBig', desc: 'c.coinBig.d', icon: '💎' }
     ];
 
     /* сложность подбирается под прогресс игрока, чтобы контракт был и посилен, и достижим */
@@ -24,7 +24,7 @@
         if (done >= 28) return 3;
         if (done >= 14) return 2;
         if (done >= 5) return 1;
-        return 1;
+        return 0;
     }
 
     /* детерминированный выбор: набор зависит от недели и номера попытки,
@@ -41,7 +41,7 @@
     /* Три предложения: по одному из каждой «ветки» сложности,
        чтобы игрок всегда видел выбор из разного калибра */
     function offers(sd) {
-        var t = tierOf(sd);
+        var t = Math.max(1, tierOf(sd));
         var branches = [
             POOL.filter(function (c) { return c.lv <= t; }).filter(function (c) { return c.type === 'coinsRun' || c.type === 'jumps' || c.type === 'clean'; }),
             POOL.filter(function (c) { return c.lv <= t + 1; }).filter(function (c) { return c.type !== 'coinsRun' && c.type !== 'jumps' && c.type !== 'clean'; }),
@@ -108,7 +108,8 @@
             var a = Contracts.active(sd);
             if (!a || a.prog < a.def.need) return 0;
             var rew = a.def.reward;
-            sd.totalCoins += rew;
+            sd.totalCoins = (sd.totalCoins || 0) + rew;
+            sd.totalEarned = (sd.totalEarned || 0) + rew;
             sd.contractsDone = (sd.contractsDone || 0) + 1;
             /* даём новый выбор: следующий набор предлагается сразу */
             sd.contract = null;

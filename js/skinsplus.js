@@ -30,7 +30,7 @@
         },
         {
             id: 'spirits', name: 'Духи', name_en: 'Spirits',
-            desc: 'Те, кто ходит сквозь стены.', desc_en: 'Those who walk through walls.',
+            desc: 'Те, кто живёт по ту сторону.', desc_en: 'Those who live on the other side.',
             skins: ['ghost', 'phantom', 'shadow'], pct: 5
         },
         {

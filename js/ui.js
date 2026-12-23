@@ -34,6 +34,17 @@ var UI = window.UI = {
         this.renderSettings();
         this.renderDailyDot();
     },
+    /* проверка наград/скинов после покупок, взносов и получения монет */
+    grantCheck: function () {
+        var na = (Save.checkAchievements ? Save.checkAchievements() : []) || [];
+        var ns = (Save.checkSkinUnlocks ? Save.checkSkinUnlocks() : []) || [];
+        if (na.length || ns.length) {
+            Save.commit();
+            var names = na.concat(ns).map(function (x) { return I18n.d(x, 'name'); });
+            this.toast(T('cmp.newach') + ': ' + names.join(', '));
+        }
+        return { ach: na, skins: ns };
+    },
 
     /* ============================ экраны ============================ */
     show: function (name) {
@@ -67,6 +78,7 @@ var UI = window.UI = {
     },
     toMenu: function () {
         this.hideOverlays();
+        if (window.Endless) Endless.cleanup();
         Game.stop(); Game.state = 'idle';
         Sound.stopMusic();
         if (window.YSDK) YSDK.gameplayStop();
@@ -95,8 +107,7 @@ var UI = window.UI = {
         on('ed-test', function () {
             var lv = Editor.toLevel();
             if (!lv.objects.length && !lv.coins.length) { this.toast(T('ed.empty')); return; }
-            GD.levels = [lv];
-            this.startLevel(0, { custom: true });
+            this.startLevel(0, { custom: true, customLevel: lv });
         });
         on('ed-clear', function () {
             Editor.reset(); Sound.click();
@@ -404,7 +415,7 @@ grid.innerHTML = html;
     startLevel: function (i, opts) {
         opts = opts || {};
         if (window.Endless) Endless.cleanup();
-        var self = this, lv = GD.levels[i], sd = Save.get();
+        var self = this, customLevel = opts.customLevel || null, lv = customLevel || GD.levels[i], sd = Save.get();
         Sound.unlock();
         var go = function () {
             var bg = lv.bg || (i + 1), need = !Render.themeCache[bg];
@@ -413,7 +424,7 @@ grid.innerHTML = html;
                 ld.classList.add('hide'); ld.classList.remove('level');
                 self.hideOverlays(); self.show('game');
                 sd.lastLevel = i; self.lastLevelReq = i; self.lastOpts = opts;
-                Game.loadLevel(i, { daily: !!opts.daily });
+                Game.loadLevel(i, { daily: !!opts.daily, dailyChallenge: opts.dailyCode || null, customLevel: customLevel, practice: !!opts.custom });
                 Game.start();
             });
         };
@@ -582,37 +593,56 @@ grid.innerHTML = html;
     },
 
     /* ============================ победа ============================ */
-    showComplete: function (res) {
-        /* после третьего уровня игрок уже понял игру — самое время предложить ярлык */
-        if (Save.completedCount() >= 3 && window.YSDK && YSDK.shortcutAsk) YSDK.shortcutAsk();
-        var lv = Game.level, total = GD.levels.length, isLast = res.index + 1 >= total && res.warp < 0;
-        $('cmp-title').textContent = res.warp >= 0 ? T('cmp.portal') : (isLast ? T('cmp.final') : T('cmp.title'));
-        $('cmp-level').innerHTML = '<span class="badge-num">' + (res.index + 1) + '</span><span>' + esc(I18n.d(lv, 'name')) + '</span>';
-        var st = ''; for (var s2 = 0; s2 < 3; s2++) st += '<span class="cs ' + (s2 < res.stars ? 'want' : '') + '">' + Icons.svg(s2 < res.stars ? 'star' : 'starOff') + '</span>';
-        $('cmp-stars').innerHTML = st;
-        var rows = '<div class="stat">' + Icons.svg('coin') + '<span>' + T('cmp.coins') + '</span><b>' + res.coins + ' / ' + res.total + '</b></div>' +
+    completeRows: function (res) {
+        var rows = '';
+        if (res.endless) {
+            rows += '<div class="stat">' + Icons.svg('planet') + '<span>' + T('endless.dist') + '</span><b>' + res.distance + ' ' + T('endless.m') + '</b></div>' +
+                '<div class="stat">' + Icons.svg('coin') + '<span>' + T('cmp.coins') + '</span><b>' + res.coins + '</b></div>' +
+                '<div class="stat">' + Icons.svg('clock') + '<span>' + T('cmp.time') + '</span><b>' + Utils.formatTime(res.time, I18n.lang) + '</b></div>' +
+                '<div class="stat">' + Icons.svg('bolt') + '<span>' + T('cmp.combo') + '</span><b>x' + res.combo + '</b></div>';
+            if (res.adBonus) rows += '<div class="stat gold wide">' + Icons.svg('coin') + '<span>' + T('cmp.adBonus') + '</span><b>+' + res.adBonus + '</b></div>';
+            return rows;
+        }
+        rows += '<div class="stat">' + Icons.svg('coin') + '<span>' + T('cmp.coins') + '</span><b>' + res.coins + ' / ' + res.total + '</b></div>' +
             '<div class="stat">' + Icons.svg('clock') + '<span>' + T('cmp.time') + '</span><b>' + Utils.formatTime(res.time, I18n.lang) + (res.bestTime ? ' <em>' + T('cmp.record') + '</em>' : '') + '</b></div>' +
 '<div class="stat">' + Icons.svg('bolt') + '<span>' + T('cmp.combo') + '</span><b>x' + res.combo + '</b></div>' +
             '<div class="stat">' + Icons.svg('bolt') + '<span>' + T('cmp.nearMiss') + '</span><b>' + (res.nearMiss || 0) + '</b></div>' +
             '<div class="stat">' + Icons.svg('retry') + '<span>' + T('cmp.attempts') + '</span><b>' + res.attempt + '</b></div>';
+        if (res.dailyChallenge) rows += '<div class="stat gold wide">' + Icons.svg('star') + '<span>' + T('cmp.coins') + '</span><b>' + res.dayPct + '%</b></div>';
+        if (res.adBonus) rows += '<div class="stat gold wide">' + Icons.svg('coin') + '<span>' + T('cmp.adBonus') + '</span><b>+' + res.adBonus + '</b></div>';
         if (res.dailyBonus) rows += '<div class="stat gold wide">' + Icons.svg('calendar') + '<span>' + T('cmp.daily') + '</span><b>+' + res.dailyBonus + ' ' + I18n.pl(res.dailyBonus, 'pl.coinN') + '</b></div>';
         if (res.comboBonus) rows += '<div class="stat gold wide">' + Icons.svg('bolt') + '<span>' + T('cmp.comboBonus') + ' \u00d7' + (res.comboMult || 1) + '</span><b>+' + res.comboBonus + ' ' + I18n.pl(res.comboBonus, 'pl.coinN') + '</b></div>';
         if (res.gotRelic) rows += '<div class="stat gold wide">' + Icons.svg('gem') + '<span>' + T('cmp.relic') + '</span><b>+5 ' + I18n.pl(5, 'pl.coinN') + '</b></div>';
-        if (res.stars >= 3) rows += '<div class="stat gold wide">' + Icons.svg('star') + '<span>' + T('cmp.perfect') + '</span><b>' + (res.perfectCount || 0) + '/' + GD.levels.length + '</b></div>';
+        if (res.stars >= 3 && !res.dailyChallenge) rows += '<div class="stat gold wide">' + Icons.svg('star') + '<span>' + T('cmp.perfect') + '</span><b>' + (res.perfectCount || 0) + '/' + GD.levels.length + '</b></div>';
         if (res.relicBonus) rows += '<div class="stat gold wide">' + Icons.svg('gem') + '<span>' + T('cmp.relicBonus') + ' +' + res.relicPct + '%</span><b>+' + res.relicBonus + ' ' + I18n.pl(res.relicBonus, 'pl.coinN') + '</b></div>';
         if (res.portalBonus) rows += '<div class="stat gold wide">' + Icons.svg('planet') + '<span>' + T('cmp.portalBonus') + '</span><b>+' + res.portalBonus + ' ' + I18n.pl(res.portalBonus, 'pl.coinN') + '</b></div>';
         if (res.setBonus) rows += '<div class="stat gold wide">' + Icons.svg('gem') + '<span>' + T('cmp.setBonus') + ' +' + res.setPct + '%</span><b>+' + res.setBonus + ' ' + I18n.pl(res.setBonus, 'pl.coinN') + '</b></div>';
         if (res.greedyPenalty) rows += '<div class="stat wide">' + Icons.svg('coin') + '<span>' + T('cmp.greedyPenalty') + '</span><b>-' + res.greedyPenalty + ' ' + I18n.pl(res.greedyPenalty, 'pl.coinN') + '</b></div>';
         if (res.warp >= 0) rows += '<div class="stat gold wide">' + Icons.svg('planet') + '<span>' + esc(T('cmp.portalnote', { n: res.warp + 1, d: ((res.warp - res.index) > 0 ? '+' : '') + (res.warp - res.index), name: I18n.d(GD.levels[res.warp] || {}, 'name') })) + '</span></div>';
+        return rows;
+    },
+    showComplete: function (res) {
+        /* после третьего уровня игрок уже понял игру — самое время предложить ярлык */
+        if (Save.completedCount() >= 3 && window.YSDK && YSDK.shortcutAsk) YSDK.shortcutAsk();
+        var lv = Game.level, total = GD.levels.length, isLast = res.index + 1 >= total && res.warp < 0;
+        var custom = !!res.endless || !!res.dailyChallenge || !!res.practice;
+        $('cmp-title').textContent = res.practice ? T('cmp.practice') : res.endless ? T('cmp.endless') : res.dailyChallenge ? T('cmp.dayDone') : (res.warp >= 0 ? T('cmp.portal') : (isLast ? T('cmp.final') : T('cmp.title')));
+        if (res.endless) $('cmp-level').innerHTML = '<span>' + esc(T('endless.title')) + ' \u00b7 ' + res.distance + ' ' + T('endless.m') + '</span>';
+        else if (res.dailyChallenge) $('cmp-level').innerHTML = '<span>' + esc(T('day.code', { c: res.dailyChallenge })) + '</span>';
+        else $('cmp-level').innerHTML = '<span class="badge-num">' + (res.index + 1) + '</span><span>' + esc(I18n.d(lv, 'name')) + '</span>';
+        var st = ''; for (var s2 = 0; s2 < 3; s2++) st += '<span class="cs ' + (s2 < res.stars ? 'want' : '') + '">' + Icons.svg(s2 < res.stars ? 'star' : 'starOff') + '</span>';
+        $('cmp-stars').innerHTML = st;
+        $('cmp-stars').style.display = (res.endless || res.dailyChallenge) ? 'none' : '';
+        var rows = this.completeRows(res);
         $('cmp-rows').innerHTML = rows;
         var un = '';
         res.newSkins.forEach(function (sk) { un += '<div class="unl"><canvas class="mini-skin" data-skin="' + sk.id + '" width="120" height="96"></canvas><span><small>' + T('cmp.newskin') + '</small><b>' + esc(I18n.d(sk, 'name')) + '</b></span></div>'; });
         res.newAch.forEach(function (a) { un += '<div class="unl">' + Icons.svg(a.icon, 'unl-ic') + '<span><small>' + T('cmp.newach') + '</small><b>' + esc(I18n.d(a, 'name')) + '</b></span></div>'; });
         $('cmp-unlocks').innerHTML = un;
-        $('next-btn').style.display = isLast ? 'none' : '';
+        $('next-btn').style.display = (isLast || custom) ? 'none' : '';
         $('next-btn').querySelector('span:last-child').textContent = T('cmp.next');
         // удвоение монет за рекламу: только в обычном режиме и если есть что удваивать
-        $('double-btn').style.display = (res.coins > 0) ? '' : 'none';
+        $('double-btn').style.display = (res.coins > 0 && !res.practice && !res.doubled) ? '' : 'none';
         this.showOverlay('complete-overlay');
         qsa('.mini-skin', $('cmp-unlocks')).forEach(function (cv) { var sk = GD.skins.filter(function (x) { return x.id === cv.getAttribute('data-skin'); })[0]; Hand.portrait(cv, sk, 0, { mode: 'stand' }); });
         qsa('.cs', $('cmp-stars')).forEach(function (el, k) {
@@ -643,12 +673,16 @@ grid.innerHTML = html;
             if (!ok) { btn.style.display = ''; self.toast(T('ad.fail')); return; }
             res.doubled = true;
             var sd = Save.get(), add = res.coins;
-            sd.totalCoins += add; Save.commit();
-            res.coins += add; res.total += add;
+            sd.totalCoins += add;
+            sd.totalEarned = (sd.totalEarned || 0) + add;
+            res.adBonus = (res.adBonus || 0) + add;
+            Save.commit();
+            self.grantCheck();
             $('double-btn').style.display = 'none';
-            $('cmp-rows').innerHTML = $('cmp-rows').innerHTML;
+            $('cmp-rows').innerHTML = self.completeRows(res);
             self.toast(T('cmp.doubled'), 'coin');
             Sound.coin(5);
+            self.renderStats();
             if (window.YSDK) YSDK.reportProgress(sd, res.index, res);
         }
         $('ad-overlay').classList.add('active');
@@ -703,7 +737,7 @@ grid.innerHTML = html;
         var u = sk.unlock, sd = Save.get(); if (!u) return '';
         var stars = Save.totalStars(), done = Save.baseCompletedCount();
         if (u.type === 'stars') return T('need.stars', { n: u.val, u: I18n.pl(u.val, 'pl.star'), c: Math.min(stars, u.val) });
-        if (u.type === 'totalCoins') return T('need.coins', { n: u.val, u: I18n.pl(u.val, 'pl.coin'), c: Math.min(sd.totalCoins || 0, u.val) });
+        if (u.type === 'totalCoins') return T('need.coins', { n: u.val, u: I18n.pl(u.val, 'pl.coin'), c: Math.min(Save.totalEarned(), u.val) });
         if (u.type === 'levels') return T('need.levels', { n: u.val, u: I18n.pl(u.val, 'pl.level'), c: Math.min(done, u.val) });
         if (u.type === 'allLevels') {
             var an = GD.levels.filter(function (l) { return !l.ny; }).length;
@@ -855,7 +889,7 @@ grid.innerHTML = html;
             h += '<h3 class="sec-title">' + T('day.yourResult') + '</h3>';
             h += '<div class="ws-grid"><div class="ws-card maxed"><div class="ws-icon">📈</div>'
                 + '<div class="ws-body"><h3>' + rec.coinsPct + '%</h3>'
-                + '<p class="ws-note">' + T('day.time') + ': ' + rec.time + 'с' + (rec.perfect ? ' · ★' : '') + '</p>'
+                + '<p class="ws-note">' + T('cmp.coins') + ': ' + rec.coinsPct + '% \u00b7 ' + T('day.time') + ': ' + Utils.formatTime(rec.time, I18n.lang) + (rec.perfect ? ' \u00b7 ★' : '') + '</p>'
                 + '</div></div>';
             h += '<div class="ws-card"><div class="ws-icon">🔑</div>'
                 + '<div class="ws-body"><h3>' + esc(rec.code || '') + '</h3>'
@@ -876,16 +910,14 @@ grid.innerHTML = html;
 
         var go = function (c) {
             var l2 = Daily.levelFor(c);
-            Save.data = Save.get();
-            Save.get().pendingDaily = c;
-            Save.commit();
-            self.startLevel(0, { dailyCode: c, custom: true });
+            l2.sid = 'day_' + c; l2.bg = l2.theme;
+            self.startLevel(0, { dailyCode: c, customLevel: l2 });
         };
-        $('day-play').addEventListener('click', function () { go(code); });
         var b2 = document.createElement('button');
         b2.className = 'btn btn-gold btn-lg';
         b2.id = 'day-play';
         b2.innerHTML = '<span>' + T('day.play') + '</span>';
+        b2.addEventListener('click', function () { go(code); });
         body.insertBefore(b2, body.firstChild);
 
         var cp = $('day-copy');
@@ -897,7 +929,7 @@ grid.innerHTML = html;
             } else self.toast(txt);
         });
         $('day-enter').addEventListener('click', function () {
-            var inp = $(day-code-input);
+            var inp = $('day-code-input');
             var c = (inp ? inp.value : '').trim().toUpperCase();
             if (!c || c.length < 4 || c.split('').some(function (ch) { return Daily.ALPHA.indexOf(ch) < 0; })) {
                 self.toast(T('day.badCode'));
@@ -931,16 +963,31 @@ grid.innerHTML = html;
         var pts = Weekly.seasonPoints(sd);
         h += '<h3 class="sec-title">' + T('wk.seasonPts') + ': <b>' + pts + '</b></h3>';
         h += '<div class="ws-grid">';
-        Weekly.SEASON_STEPS.forEach(function (s) {
-            var got = pts >= s.at;
+        Weekly.SEASON_STEPS.forEach(function (s, si) {
+            var got = pts >= s.at, claimed = Weekly.stepClaimed ? Weekly.stepClaimed(sd, si) : false;
             h += '<div class="ws-card' + (got ? ' maxed' : '') + '"><div class="ws-icon">' + (got ? '✅' : '🔒') + '</div>'
                 + '<div class="ws-body"><h3>' + T('wk.step') + '</h3>'
                 + '<p class="ws-desc">' + T('wk.stepDesc', { n: s.at }) + '</p>'
-                + '<p class="ws-note">+' + s.reward + '</p></div></div>';
+                + '<p class="ws-note">+' + s.reward + '</p></div>'
+                + (got && !claimed ? '<button class="btn btn-gold btn-sm ws-buy wk-step" data-step="' + si + '">' + T('wk.claim') + '</button>'
+                    : claimed ? '<span class="ws-note">' + T('wk.claimed') + '</span>' : '')
+                + '</div>';
         });
         h += '</div>';
 
         body.innerHTML = h;
+        qsa('.wk-step', body).forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var s2 = Save.get(), si = +btn.getAttribute('data-step');
+                var got2 = Weekly.claimStep ? Weekly.claimStep(s2, si) : 0;
+                if (got2) {
+                    Save.commit(); Sound.coin(5);
+                    self.toast(T('wk.done', { n: got2 }));
+                    self.grantCheck();
+                    self.renderWeekly(); self.refreshAll();
+                }
+            });
+        });
         var claim = $('wk-claim');
         if (claim) claim.addEventListener('click', function () {
             var s2 = Save.get();
@@ -948,6 +995,7 @@ grid.innerHTML = html;
             if (got2) {
                 Save.commit(); Sound.coin(5);
                 self.toast(T('wk.done', { n: got2 }));
+                self.grantCheck();
                 self.renderWeekly(); self.refreshAll();
             }
         });
@@ -978,6 +1026,7 @@ grid.innerHTML = html;
                 if (got) {
                     Save.commit(); Sound.coin(5);
                     self.toast(T('ct.done', { n: got }));
+                    self.grantCheck();
                     self.renderContracts(); self.refreshAll();
                 }
             });
@@ -1054,6 +1103,7 @@ grid.innerHTML = html;
                     Save.commit();
                     Sound.coin(5);
                     self.toast(T('ws.bought', { n: before + 1 }));
+                    self.grantCheck();
                     self.renderWorkshop();
                     self.refreshAll();
                 }
@@ -1166,6 +1216,7 @@ grid.innerHTML = html;
                 s.unlockedSkins.push(sk.id);
                 s.selectedSkin = sk.id;
                 Save.commit(); Sound.coin(3);
+                self.grantCheck();
                 self.renderSkins();
                 return;
             }
@@ -1251,7 +1302,7 @@ grid.innerHTML = html;
             }
             else if (u.type === 'upgrade') { need = u.val; var upSum = 0; for (var uk in (sd.up || {})) upSum += sd.up[uk]; cur = upSum; }
             else if (u.type === 'contracts') { need = u.val; cur = sd.contractsDone || 0; }
-            else if (u.val) { need = u.val; cur = u.type === 'totalCoins' ? sd.totalCoins || 0 : u.type === 'levels' ? done : u.type === 'totalStars' ? stars : u.type === 'totalAttempts' ? sd.totalAttempts || 0 : u.type === 'totalJumps' ? sd.totalJumps || 0 : u.type === 'portals' ? sd.portalsFound || 0 : u.type === 'combo' ? sd.bestCombo || 0 : 0; }
+            else if (u.val) { need = u.val; cur = u.type === 'totalCoins' ? Save.totalEarned() : u.type === 'levels' ? done : u.type === 'totalStars' ? stars : u.type === 'totalAttempts' ? sd.totalAttempts || 0 : u.type === 'totalJumps' ? sd.totalJumps || 0 : u.type === 'portals' ? sd.portalsFound || 0 : u.type === 'combo' ? sd.bestCombo || 0 : 0; }
             else if (u.type === 'allLevels') { need = GD.levels.filter(function (l) { return !l.ny; }).length; cur = done; }
             else if (u.type === 'level') { need = 1; cur = done ? 1 : 0; }
             cur = Math.min(cur, need);
@@ -1299,6 +1350,20 @@ grid.innerHTML = html;
                 pl2 += '<div class="rec-row"><span><b>' + (i + 1) + '</b> ' + esc(I18n.d(lv, 'name')) + '</span><span>' + (sd['bestTime_' + lv.sid] ? Utils.formatTime(sd['bestTime_' + lv.sid], I18n.lang) : '—') + '</span><span class="rs">' + Icons.svg('star') + Icons.svg('star') + Icons.svg('star') + '</span></div>';
             });
             body.innerHTML = ph + pl2;
+            // удалённый рейтинг идеальных прохождений (таблица perfectlevels)
+            if (remote && window.YSDK && YSDK.getPerfectTop) {
+                var ph2 = document.createElement('div');
+                ph2.className = 'rec-remote';
+                ph2.innerHTML = '<p class="rec-empty note">' + esc(T('rec.loading')) + '</p>';
+                body.appendChild(ph2);
+                YSDK.getPerfectTop().then(function (r) {
+                    if (self.recTab !== 'perfect' || !ph2.parentNode) return;
+                    if (!r || !r.entries || !r.entries.length) { ph2.innerHTML = '<p class="rec-empty">' + esc(T('rec.unavailable')) + '</p>'; return; }
+                    var h2 = '<div class="rec-row head"><span>' + T('rec.rank') + ' · ' + T('rec.player') + '</span><span></span><span>' + T('rec.perfect') + '</span></div>';
+                    r.entries.forEach(function (e) { h2 += '<div class="rec-row ' + (e.me ? 'me' : '') + '"><span><b>' + e.rank + '</b> ' + esc(e.name || T('player.default')) + (e.me ? ' (' + T('rec.you') + ')' : '') + '</span><span></span><span>' + e.score + '</span></div>'; });
+                    ph2.innerHTML = h2;
+                });
+            }
             /* --- рейтинг по времени (локально + удалённая таблица besttime) --- */
         } else if (tab === 'time') {
             var times = [], anyT = false;
@@ -1330,20 +1395,6 @@ grid.innerHTML = html;
                             (e.time > 0 ? Utils.formatTime(e.time, I18n.lang) : e.score) + '</span></div>';
                     });
                     pth.innerHTML = hh;
-                });
-            }
-            // удалённый рейтинг идеальных прохождений (таблица perfectlevels)
-            if (remote && window.YSDK && YSDK.getPerfectTop) {
-                var ph2 = document.createElement('div');
-                ph2.className = 'rec-remote';
-                ph2.innerHTML = '<p class="rec-empty note">' + esc(T('rec.loading')) + '</p>';
-                body.appendChild(ph2);
-                YSDK.getPerfectTop().then(function (r) {
-                    if (self.recTab !== 'perfect' || !ph2.parentNode) return;
-                    if (!r || !r.entries || !r.entries.length) { ph2.innerHTML = '<p class="rec-empty">' + esc(T('rec.unavailable')) + '</p>'; return; }
-                    var h2 = '<div class="rec-row head"><span>' + T('rec.rank') + ' · ' + T('rec.player') + '</span><span></span><span>' + T('rec.perfect') + '</span></div>';
-                    r.entries.forEach(function (e) { h2 += '<div class="rec-row ' + (e.me ? 'me' : '') + '"><span><b>' + e.rank + '</b> ' + esc(e.name || T('player.default')) + (e.me ? ' (' + T('rec.you') + ')' : '') + '</span><span></span><span>' + e.score + '</span></div>'; });
-                    ph2.innerHTML = h2;
                 });
             }
         } else {

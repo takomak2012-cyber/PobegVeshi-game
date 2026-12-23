@@ -37,14 +37,14 @@ function bindInput() {
         if (UI.currentScreen === 'game' && !UI.overlay) {
             if (e.code === sd.pauseKey) { e.preventDefault(); if (!e.repeat) UI.togglePause(); return; }
             if (e.code === sd.jumpKey || (jumpAlt[e.code] && e.code !== sd.pauseKey)) { e.preventDefault(); if (!e.repeat) Input.press(); return; }
-            if (e.code === 'ArrowDown' || e.code === 'KeyS') { Input.crouch = true; e.preventDefault(); }
+            if (e.code === 'ArrowDown' || e.code === 'KeyS') { Input.crouch = true; Input.setDive(true); e.preventDefault(); }
         } else if (UI.overlay === 'pause-overlay' && e.code === sd.pauseKey) { e.preventDefault(); UI.togglePause(); return; }
         if (e.code === 'Space' && !/^(INPUT|BUTTON|TEXTAREA)$/.test((e.target && e.target.tagName) || '')) e.preventDefault();
     });
     document.addEventListener('keyup', function (e) {
         var sd = Save.get();
         if (e.code === sd.jumpKey || jumpAlt[e.code]) Input.release();
-        if (e.code === 'ArrowDown' || e.code === 'KeyS') Input.crouch = false;
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') { Input.crouch = false; Input.setDive(false); }
     });
 
     /* ---------- ввод: тап и свайпы ----------
