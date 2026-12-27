@@ -11,7 +11,9 @@
     var base = G.levels && G.levels[0];
     if (!base) return;
 
-    var LEN = 3400, FLOOR = 340, SPEED = 205;
+    /* Пикабу: обучение короче — все пять уроков остались, но пустые
+       пробежки между ними сжаты. Забег ~12 с вместо ~17 с. */
+    var LEN = 2550, FLOOR = 340, SPEED = 205;
 
     /* Ровный пол: без уклона, чтобы первый прыжок читался с первого раза. */
     var terrain = [], x;
@@ -20,17 +22,17 @@
 
     /* Монеты ведут по траектории прыжка: над шипом, над ямами и на финише. */
     var coins = [], i;
-    for (i = 0; i < 7; i++) coins.push({ x: 270 + i * 58, y: -58 });
-    for (i = 0; i < 5; i++) coins.push({ x: 690 + i * 36, y: -72 - Math.sin(i / 4 * Math.PI) * 42 });
-    for (i = 0; i < 5; i++) coins.push({ x: 1235 + i * 36, y: -72 - Math.sin(i / 4 * Math.PI) * 38 });
-    for (i = 0; i < 4; i++) coins.push({ x: 1600 + i * 52, y: -62 });
-    for (i = 0; i < 7; i++) coins.push({ x: 1995 + i * 40, y: -82 - Math.sin(i / 6 * Math.PI) * 52 });
-    for (i = 0; i < 4; i++) coins.push({ x: 3050 + i * 55, y: -60 });
+    for (i = 0; i < 7; i++) coins.push({ x: 150 + i * 48, y: -58 });
+    for (i = 0; i < 5; i++) coins.push({ x: 570 + i * 36, y: -72 - Math.sin(i / 4 * Math.PI) * 42 });
+    for (i = 0; i < 5; i++) coins.push({ x: 1075 + i * 36, y: -72 - Math.sin(i / 4 * Math.PI) * 38 });
+    for (i = 0; i < 4; i++) coins.push({ x: 1370 + i * 52, y: -62 });
+    for (i = 0; i < 7; i++) coins.push({ x: 1745 + i * 40, y: -82 - Math.sin(i / 6 * Math.PI) * 52 });
+    for (i = 0; i < 4; i++) coins.push({ x: 2230 + i * 58, y: -60 });
 
     var objects = [
-        { t: 's', x: 760, y: 0 },              // один шип — первый экзамен
-        { t: 'g', x: 1280, w: 130 },           // узкая яма
-        { t: 'g', x: 2050, w: 220 }            // широкая: только с удержанием
+        { t: 's', x: 640, y: 0 },              // один шип — первый экзамен
+        { t: 'g', x: 1120, w: 130 },           // узкая яма
+        { t: 'g', x: 1800, w: 220 }            // широкая: только с удержанием
     ];
 
     G.levels[0] = {
@@ -81,17 +83,17 @@
             if (this.replay) return '';
             if (!this.jumped) return 'jump';
             var x = Game.scrollX;
-            if (x < 620) return 'hold';
-            if (x < 980) return 'spike';
-            if (x < 1550) return 'gap';
-            if (x < 2450) return 'wide';
-            if (x < 3120) return 'run';
+            if (x < 500) return 'hold';
+            if (x < 860) return 'spike';
+            if (x < 1400) return 'gap';
+            if (x < 2080) return 'wide';
+            if (x < 2320) return 'run';
             return 'finish';
         },
 
         /* Мягкий респавн: без экрана поражения и без потери монет. */
         respawn: function (g) {
-            var cps = [500, 1120, 1900], cp = 0, i;
+            var cps = [380, 985, 1590], cp = 0, i;
             for (i = 0; i < cps.length; i++) if (g.scrollX >= cps[i] - 30) cp = cps[i];
             var p = g.player;
             p.dead = false; p.vy = 0; p.jbuf = 0; p.coyote = 0; p.sq = 0;
@@ -152,7 +154,7 @@
         var r = loadLevel.apply(this, arguments);
         if (this.level && this.level.tut) {
             T.init();
-            if (!T.replay) this.countdownTotal = this.countdownTimer = 1.2;
+            if (!T.replay) this.countdownTotal = this.countdownTimer = 0.6;
         }
         return r;
     };

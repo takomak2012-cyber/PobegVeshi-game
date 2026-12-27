@@ -43,6 +43,7 @@
                 <div class="menu-buttons">
                     <button class="btn btn-gold btn-xl" id="play-btn"><span class="ic-slot" data-ic="play"></span><span data-i18n="menu.play">Играть</span></button>
                     <button class="btn btn-teal btn-lg" id="daily-btn"><span class="ic-slot" data-ic="calendar"></span><span data-i18n="menu.daily">Задание дня</span><i class="dot" id="daily-dot"></i></button>
+                    <button class="btn pkb-chest" id="pkb-chest-btn" type="button"><span class="ic-slot" data-ic="chest"></span><span id="pkb-chest-label">Открыть сундук за рекламу</span></button>
                     <div class="btn-row">
                         <button class="btn btn-teal" id="day-btn"><span class="ic-slot" data-ic="flame"></span><span data-i18n="menu.day">Испытание дня</span></button>
                         <button class="btn btn-purple" id="editor-btn"><span class="ic-slot" data-ic="gear"></span><span data-i18n="menu.editor">Конструктор</span></button>
@@ -282,6 +283,7 @@
             <div class="cmp-stars" id="cmp-stars"></div>
             <div class="cmp-rows" id="cmp-rows"></div>
             <div class="cmp-unlocks" id="cmp-unlocks"></div>
+            <div class="pkb-tomorrow" id="pkb-tomorrow" style="display:none"><span class="ic-slot" data-ic="calendar"></span><span id="pkb-tomorrow-text">Завтра зайди — получишь +50 монет</span></div>
             <div class="modal-buttons">
                 <button class="btn btn-gold btn-xl" id="next-btn"><span class="ic-slot" data-ic="next"></span><span data-i18n="cmp.next">Дальше</span></button>
                 <button class="btn btn-teal btn-revive" id="double-btn" style="display:none"><span class="ic-slot" data-ic="star"></span><span data-i18n="cmp.double">Удвоить монеты за рекламу</span></button>
@@ -378,6 +380,7 @@
 <script src="js/polish.js"></script>
 <script src="js/polish2.js"></script>
 <script src="js/polish3.js"></script>
+<script src="js/pkbplus.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
